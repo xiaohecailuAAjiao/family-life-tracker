@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # === MySQL 数据库 ===
+  mysql:
+    image: mysql:8.0
+    container_name: flt-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-your_strong_password_here}
+      MYSQL_DATABASE: ${DB_NAME:-family_life_tracker}
+      TZ: Asia/Shanghai
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - flt-network
+
+  # === 后端 API 服务 ===
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: flt-server
+    restart: unless-stopped
+    environment:
+      PORT: ${PORT:-3000}
+      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_random_string}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-family_life_tracker}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-your_strong_password_here}
+    ports:
+      - "${PORT:-3000}:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - flt-network
+
+  # === 前端静态资源（Nginx 托管 + 反向代理 /api 到后端）===
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: flt-client
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+    networks:
+      - flt-network
+
+volumes:
+  mysql_data:
+
+networks:
+  flt-network:
+    driver: bridge
