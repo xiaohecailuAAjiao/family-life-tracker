@@ -31,7 +31,7 @@
 
       <!-- Module Cards Grid -->
       <section>
-        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">功能模块</h3>
+        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">功能模块2</h3>
         <div class="grid grid-cols-2 gap-3">
           <ModuleCard
             title="日常开支"
